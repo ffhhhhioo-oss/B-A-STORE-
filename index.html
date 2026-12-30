@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B/A STORE | اختار اللي يشبهك</title>
+<style>
+:root{--bg:#090909;--panel:#171717;--line:#303030;--gold:#d7b56d;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Tahoma,Arial,sans-serif}
+header{padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090909ee;z-index:3}
+.logo{font-size:30px;font-weight:900;letter-spacing:4px;color:var(--gold)}.tag{color:#bbb;font-size:12px}
+button,.btn{border:0;border-radius:10px;padding:12px 16px;background:var(--gold);color:#111;font-weight:bold;cursor:pointer}
+button.secondary{background:#292929;color:#fff;border:1px solid var(--line)}
+.hero{padding:55px 6%;background:linear-gradient(110deg,#111,#242019);text-align:center}.hero h1{font-size:clamp(28px,5vw,48px);margin:0 0 12px}.hero p{color:#ccc}
+nav{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;padding:18px}
+nav button{background:#202020;color:white;border:1px solid var(--line)}nav button.active{background:var(--gold);color:#111}
+main{padding:20px 5% 60px}.tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:8px 0 22px}.tools input{flex:1;min-width:180px}
+input,textarea,select{background:#101010;color:white;border:1px solid #444;border-radius:9px;padding:12px;font:inherit;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:17px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.card img{width:100%;height:220px;object-fit:cover;background:#292929}.cardbody{padding:14px}.card h3{margin:0 0 8px}.price{color:var(--gold);font-weight:bold;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{flex:1}
+footer{text-align:center;color:#999;padding:25px;border-top:1px solid var(--line)}
+#cartPanel{position:fixed;inset:0;background:#0009;z-index:5;display:none}#cart{position:absolute;right:0;top:0;height:100%;width:min(430px,94vw);background:#111;padding:20px;overflow:auto;border-left:1px solid #444}
+.cartitem{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #333;padding:12px 0}
+.admin{max-width:800px;margin:30px auto;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:15px}
+.admin h2{color:var(--gold)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}
+.hidden{display:none!important}.hint{color:#bbb;font-size:13px;line-height:1.8}
+@media(max-width:600px){header{padding:14px 4%}.formgrid{grid-template-columns:1fr}.hero{padding:40px 5%}}
+</style></head>
+<body>
+<header><div><div class="logo">B/A STORE</div><div class="tag">كل اللي في نفسك هتلاقي هنا</div></div><div class="row"><button class="secondary" onclick="openCart()">السلة (<span id="cartCount">0</span>)</button></div></header>
+<section class="hero"><h1>أهلاً بيك في B/A STORE</h1><p>وجهتك لاختيارات مميزة تجمع بين الأناقة والجودة والسعر المناسب. اكتشف تشكيلتنا، اختار القطع اللي تعبر عنك، واطلب بسهولة عبر واتساب.</p><button onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">تسوق الآن</button></section>
+<nav id="categories"></nav>
+<main id="products"><div class="tools"><input id="search" placeholder="ابحث عن منتج..." oninput="render()"><span id="resultCount" class="hint"></span></div><div class="grid" id="grid"></div></main>
+<footer>B/A STORE © <span id="year"></span> — اختيارات مميزة.. ستايل يعبر عنك</footer>
+<div id="cartPanel" onclick="if(event.target===this)closeCart()"><div id="cart"><div class="row" style="justify-content:space-between"><h2>سلة المشتريات</h2><button class="secondary" onclick="closeCart()">إغلاق</button></div><div id="cartItems"></div><h3 id="total"></h3><button style="width:100%" onclick="checkout()">إتمام الطلب عبر واتساب</button></div></div>
+<script>
+const WA_NUMBER='201228198260';
+const DEFAULT_PRODUCTS=[
+{id:1,name:'تيشيرت B/A STORE أسود',category:'رجالي',price:800,description:'ستايل مميز يناسب يومك',image:''},
+{id:2,name:'تيشيرت B/A STORE أبيض',category:'شبابي',price:800,description:'اختار إطلالتك مع B/A STORE',image:''},
+{id:3,name:'قطعة حريمي',category:'حريمي',price:650,description:'اكتشفي اختيارات B/A STORE',image:''},
+{id:4,name:'قطعة أولادي',category:'أولادي',price:450,description:'اختار القطعة المناسبة لستايلك',image:''}
+];
+let products=JSON.parse(localStorage.getItem('bola_products')||'null')||DEFAULT_PRODUCTS;
+let cart=JSON.parse(sessionStorage.getItem('bola_cart')||'[]'),category='الكل';
+function save(){localStorage.setItem('bola_products',JSON.stringify(products))}
+function money(n){return Number(n).toLocaleString('en-US')+' جنيه'}
+function cats(){let all=['الكل','حريمي','أولادي','رجالي','شبابي','بناتي'];document.getElementById('categories').innerHTML=all.map(c=>`<button class="${c===category?'active':''}" onclick="category='${c}';cats();render()">${c}</button>`).join('')}
+function render(){let q=document.getElementById('search').value.trim().toLowerCase();let list=products.filter(p=>(category==='الكل'||p.category===category)&&(`${p.name} ${p.description||''}`).toLowerCase().includes(q));document.getElementById('resultCount').textContent=`${list.length} منتج`;document.getElementById('grid').innerHTML=list.map(p=>`<article class="card"><img src="${p.image||'https://placehold.co/600x600/222222/d7b56d?text=BA-STORE'}" alt="${esc(p.name)}"><div class="cardbody"><h3>${esc(p.name)}</h3><div class="hint">${esc(p.description||'')}</div><div class="price">${money(p.price)}</div><button style="width:100%" onclick="addCart(${p.id})">أضف للسلة</button></div></article>`).join('')||'<p>لا توجد منتجات في هذا القسم.</p>'}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addCart(id){let p=products.find(x=>x.id===id);let x=cart.find(x=>x.id===id);if(x)x.qty++;else cart.push({id,qty:1});saveCart();alert('تمت الإضافة للسلة')}
+function saveCart(){sessionStorage.setItem('bola_cart',JSON.stringify(cart));document.getElementById('cartCount').textContent=cart.reduce((s,x)=>s+x.qty,0)}
+function openCart(){document.getElementById('cartPanel').style.display='block';showCart()}function closeCart(){document.getElementById('cartPanel').style.display='none'}
+function showCart(){let box=document.getElementById('cartItems');box.innerHTML=cart.map(x=>{let p=products.find(p=>p.id===x.id);return p?`<div class="cartitem"><span>${esc(p.name)} × ${x.qty}</span><span>${money(p.price*x.qty)} <button class="secondary" onclick="removeCart(${x.id})">حذف</button></span></div>`:''}).join('')||'<p>السلة فارغة.</p>';let total=cart.reduce((s,x)=>{let p=products.find(p=>p.id===x.id);return s+(p?p.price*x.qty:0)},0);document.getElementById('total').textContent='الإجمالي: '+money(total)}
+function removeCart(id){cart=cart.filter(x=>x.id!==id);saveCart();showCart()}
+function checkout(){if(!cart.length){alert('السلة فارغة');return}let lines=cart.map(x=>{let p=products.find(p=>p.id===x.id);return p?`${p.name} — العدد: ${x.qty} — ${money(p.price*x.qty)}`:''}).filter(Boolean);let total=cart.reduce((s,x)=>{let p=products.find(p=>p.id===x.id);return s+(p?p.price*x.qty:0)},0);let msg='طلب جديد من متجر B/A STORE%0A'+lines.join('%0A')+'%0Aالإجمالي: '+money(total)+'%0Aالاسم:%0Aالعنوان:%0Aرقم الهاتف:';location.href=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(decodeURIComponent(msg))}`}
+document.getElementById('year').textContent=new Date().getFullYear();cats();render();saveCart();
+</script></body></html>
